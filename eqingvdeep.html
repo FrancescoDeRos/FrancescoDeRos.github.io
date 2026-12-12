@@ -4715,7 +4715,7 @@ Todas as janelas interativas podem ser redimensionadas passando o cursor no cant
     function caBin(edges, v) { let lo = 0, hi = edges.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (edges[m] <= v) lo = m; else hi = m; } return lo; }
     function caArea(la0, la1, lo0, lo1) { return Math.max(1, (la1 - la0) * 110.57 * (lo1 - lo0) * 111.32 * Math.cos((la0 + la1) / 2 * Math.PI / 180)); }
     function makeCBar(h, title, onChange) {
-      const el = document.createElement('canvas'), dpr = window.devicePixelRatio || 1, Wc = 84;
+      const el = document.createElement('canvas'), dpr = window.devicePixelRatio || 1, Wc = 110;
       const B = { el, min: 0, max: 1, log: false, lo: null, hi: null, title, h, drag: null, n: 0 };
       el.style.cssText = 'display:block;width:' + Wc + 'px;touch-action:none;cursor:ns-resize';
       const y0 = 26, hbar = () => Math.max(20, B.h - y0 - 8);
@@ -4728,17 +4728,17 @@ Todas as janelas interativas podem ser redimensionadas passando o cursor no cant
       B.resize = hh => { B.h = hh; el.style.height = hh + 'px'; el.width = Wc * dpr; el.height = hh * dpr; B.draw(); };
       B.draw = () => {
         const c = el.getContext('2d'), hb = hbar(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, Wc, B.h);
-        c.textBaseline = 'alphabetic'; c.font = 'bold 10px sans-serif'; c.fillStyle = '#006978'; c.textAlign = 'left'; c.fillText(B.title, 2, 11);
+        c.textBaseline = 'alphabetic'; c.font = 'bold 15px sans-serif'; c.fillStyle = '#006978'; c.textAlign = 'left'; c.fillText(B.title, 2, 11);
         c.font = '9px sans-serif'; c.fillStyle = '#555'; c.fillText((lg() ? 'log' : 'lin') + ' \u21c5', 2, 22);
-        const n = Math.round(hb); for (let i = 0; i < n; i++) { c.fillStyle = caCol(1 - i / Math.max(1, n - 1)); c.fillRect(6, y0 + i, 12, 1.3); }
-        if (!B.n) { c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(6, y0, 12, hb); }
+        const n = Math.round(hb); for (let i = 0; i < n; i++) { c.fillStyle = caCol(1 - i / Math.max(1, n - 1)); c.fillRect(6, y0 + i, 16, 1.3); }
+        if (!B.n) { c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(6, y0, 16, hb); }
         const ylo = B.lo == null ? y0 + hb : yOf(B.lo), yhi = B.hi == null ? y0 : yOf(B.hi);
         c.fillStyle = 'rgba(255,255,255,.78)'; c.fillRect(6, y0, 12, Math.max(0, yhi - y0)); c.fillRect(6, ylo, 12, Math.max(0, y0 + hb - ylo));
         c.strokeStyle = '#000'; c.lineWidth = 1; c.strokeRect(6.5, y0 + .5, 11, hb);
         if (!B.n) return;
         [[B.lo == null ? B.min : B.lo, ylo], [B.hi == null ? B.max : B.hi, yhi]].forEach(([v, y]) => {
           c.fillStyle = '#222'; c.beginPath(); c.moveTo(18, y); c.lineTo(25, y - 4); c.lineTo(25, y + 4); c.closePath(); c.fill();
-          c.fillStyle = '#000'; c.font = '9px sans-serif'; c.fillText(fmtVal(v), 27, y + 3);
+          c.fillStyle = '#000'; c.font = '10px sans-serif'; c.fillText(fmtVal(v), 27, y + 3);
         });
       };
       const yy = ev => ev.clientY - el.getBoundingClientRect().top;
@@ -4886,20 +4886,32 @@ Todas as janelas interativas podem ser redimensionadas passando o cursor no cant
       const R = CA.res; if (!R) return '';
       const S = caSelRange(), sel = (CA.sel.t == null && CA.sel.z == null) ? 'all' : (CA.sel.t == null ? '' : fmtYMDHM(S.t0) + '\u2013' + fmtYMDHM(S.t1 - 6e4)) + (CA.sel.z == null ? '' : ' z ' + (+S.z0.toFixed(1)) + '\u2013' + (+S.z1.toFixed(1)) + ' km');
       let s = R.used.length + ' events' + (R.outside ? ' (' + R.outside + ' outside)' : '') + ' \u00b7 A = ' + fmtVal(R.area) + ' km\u00b2 \u00b7 ' + R.NT + '\u00d7' + R.NZ + ' bins \u00b7 map: ' + sel;
-      if (R.kmax >= 0) { const ti = Math.floor(R.kmax / R.NZ), zi = R.kmax % R.NZ; s += ' \u00b7 max ' + fmtVal(R.vmax) + ' @ ' + fmtYMDHM(R.te[ti]) + ' z ' + (+R.ze[zi].toFixed(1)) + '\u2013' + (+R.ze[zi + 1].toFixed(1)); }
+      if (R.kmax >= 0) { const ti = Math.floor(R.kmax / R.NZ), zi = R.kmax % R.NZ; s += ' \u00b7 max ' + fmtVal(R.vmax) + ' reached at ' + fmtYMDHM(R.te[ti]) + ' z ' + (+R.ze[zi].toFixed(1)) + '\u2013' + (+R.ze[zi + 1].toFixed(1)); }
       return s;
     }
-
     function caDraw() {
       if (cawin.style.display !== 'flex') return;
       const [c, W, H] = fitCanvas(cacv); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.textBaseline = 'alphabetic';
       const R = CA.res;
-      if (!R) { c.font = '13px sans-serif'; c.fillStyle = '#777'; c.textAlign = 'center'; c.fillText(tr('canoc'), W / 2, H / 2); CA.lay = null; return; }
-      const ml = 58, profW = 64, cbCol = 88, mr = profW + cbCol + 12, tsH = 58, mt = 20 + tsH + 8, mb = 50;
+      if (!R) { c.font = 'bold 18px sans-serif'; c.fillStyle = '#777'; c.textAlign = 'center'; c.fillText(tr('canoc'), W / 1.5, H / 2); CA.lay = null; return; }
+      const ml = 70, profW = 64, cbCol = 110, mr = profW + cbCol + 45, tsH = 58, mt = 20 + tsH + 8, mb = 70;
       const x0 = ml, pw = Math.max(40, W - ml - mr), y0 = mt, ph = Math.max(40, H - mt - mb), tA = R.te[0], tB = R.te[R.NT], zA = R.ze[0], zB = R.ze[R.NZ];
       const X = t => x0 + (t - tA) / (tB - tA) * pw, Y = z => y0 + (z - zA) / (zB - zA) * ph;
       CA.lay = { x0, y0, pw, ph, tsY: 20, tsH, dpX: x0 + pw + 6, dpW: profW };
-      const bh = Math.max(70, Math.floor((ph - 6) / 2)); $('cabars').style.top = mt + 'px';
+
+      const bh = Math.max(70, Math.floor((ph - 7) / 1.05)); 
+      const cbs = $('cabars');
+      cbs.style.position = 'absolute';
+      cbs.style.top = mt + 'px';
+      cbs.style.right = '12px';          
+      cbs.style.width = '100px';            
+      cbs.style.height = (1.25 * bh + 7) + 'px'; 
+      caBarHeat.el.style.position = 'absolute';
+      caBarHeat.el.style.top = '0px';
+      caBarHeat.el.style.left = '0px';
+      caBarMap.el.style.position = 'absolute';
+      caBarMap.el.style.top = (bh + 1000) + 'px'; 
+      caBarMap.el.style.left = '0px';    
       if (caBarHeat.h !== bh) { caBarHeat.resize(bh); caBarMap.resize(bh); }
       c.fillStyle = '#f3f4f6'; c.fillRect(x0, y0, pw, ph);
       const sel = CA.sel;
@@ -4907,10 +4919,10 @@ Todas as janelas interativas podem ser redimensionadas passando o cursor no cant
         const k = ti * R.NZ + zi; if (!R.cnt[k]) continue;
         const xa = X(R.te[ti]), xb = X(R.te[ti + 1]), ya = Y(R.ze[zi]), yb = Y(R.ze[zi + 1]), v = R.val[k], ok = caBarHeat.pass(v);
         c.fillStyle = ok ? caBarHeat.color(v) : '#d9dce1'; c.fillRect(xa, ya, Math.max(1, xb - xa + .5), Math.max(1, yb - ya + .5));
-        if (CA.lab && ok && xb - xa > 34 && yb - ya > 11) { c.font = '9px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText(fmtVal(v), (xa + xb) / 2, (ya + yb) / 2 + 3); }
+        if (CA.lab && ok && xb - xa > 34 && yb - ya > 11) { c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#000'; c.fillText(fmtVal(v), (xa + xb) / 2, (ya + yb) / 2 + 3); }
       }
       c.strokeStyle = '#000'; c.lineWidth = 1; c.strokeRect(x0 + .5, y0 + .5, pw, ph);
-      c.font = '10px sans-serif'; c.fillStyle = '#000';
+      c.font = 'bold 12px sans-serif'; c.fillStyle = '#000';
       c.textAlign = 'right'; const zs = niceStep(zB - zA, Math.max(2, ph / 36)); for (let z = Math.ceil(zA / zs) * zs; z <= zB + 1e-9; z += zs) { const y = Y(z); c.strokeStyle = 'rgba(0,0,0,.12)'; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + pw, y); c.stroke(); c.fillText(String(+z.toFixed(2)), x0 - 4, y + 3); }
       c.save(); c.translate(12, y0 + ph / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.fillText('Depth (km)', 0, 0); c.restore();
       const nt = Math.max(1, Math.floor(pw / 100)); c.textAlign = 'right';
@@ -4919,17 +4931,17 @@ Todas as janelas interativas podem ser redimensionadas passando o cursor no cant
         c.strokeStyle = '#000'; c.beginPath(); c.moveTo(x, y0 + ph); c.lineTo(x, y0 + ph + 4); c.stroke();
         c.save(); c.translate(x + 3, y0 + ph + 8); c.rotate(-Math.PI / 6); c.fillText(fmtYMDHM(t), 0, 6); c.restore();
       }
-      c.textAlign = 'center'; c.font = '11px sans-serif'; c.fillText('UTC  YYYYMMDDHHMM', x0 + pw / 2, H - 4);
+      c.textAlign = 'center'; c.font = 'bold 14px sans-serif';c.fillText('Time (UTC)', x0 + pw / 2, H - 4);
       // profilo temporale (somma su tutte le profondita')
       const tsMax = Math.max(...R.ts, 1e-300), tsY = 20, tsB = tsY + tsH;
       c.fillStyle = '#fafafa'; c.fillRect(x0, tsY, pw, tsH); c.strokeStyle = '#999'; c.strokeRect(x0 + .5, tsY + .5, pw, tsH);
       for (let ti = 0; ti < R.NT; ti++) { const h = R.ts[ti] / tsMax * (tsH - 4), xa = X(R.te[ti]), xb = X(R.te[ti + 1]); c.fillStyle = sel.t === ti ? '#e65100' : '#5c7fa3'; c.fillRect(xa, tsB - h, Math.max(1, xb - xa - .5), h); }
-      c.font = '9px sans-serif'; c.fillStyle = '#555'; c.textAlign = 'left'; c.fillText(caQtyInfo()[0] + (CA.rate ? '/day' : '') + ' \u03a3 depth, max ' + fmtVal(tsMax), x0 + 3, tsY + 9);
+      c.font = 'bold 11px sans-serif'; c.fillStyle = '#555'; c.textAlign = 'left'; c.fillText(caQtyInfo()[0] + (CA.rate ? '/day' : '') + ' Sum over all depths, max: ' + fmtVal(tsMax), x0 + 3, tsY + 9);
       // profilo in profondita' (somma su tutto il tempo)
       const dpMax = Math.max(...R.dp, 1e-300), dX = x0 + pw + 6;
       c.fillStyle = '#fafafa'; c.fillRect(dX, y0, profW, ph); c.strokeStyle = '#999'; c.strokeRect(dX + .5, y0 + .5, profW, ph);
       for (let zi = 0; zi < R.NZ; zi++) { const w = R.dp[zi] / dpMax * (profW - 4), ya = Y(R.ze[zi]), yb = Y(R.ze[zi + 1]); c.fillStyle = sel.z === zi ? '#e65100' : '#5c7fa3'; c.fillRect(dX, ya, w, Math.max(1, yb - ya - .5)); }
-      c.fillStyle = '#555'; c.textAlign = 'left'; c.fillText('\u03a3 time, max', dX + 2, y0 - 12); c.fillText(fmtVal(dpMax), dX + 2, y0 - 3);
+      c.fillStyle = '#555'; c.textAlign = 'left'; c.fillText('Sum over all time period, max:', dX + 2, y0 - 12); c.fillText(fmtVal(dpMax), dX + 2, y0 - 3);
       c.strokeStyle = '#e65100'; c.lineWidth = 2;
       if (sel.t != null && sel.z != null) c.strokeRect(X(R.te[sel.t]), Y(R.ze[sel.z]), Math.max(2, X(R.te[sel.t + 1]) - X(R.te[sel.t])), Math.max(2, Y(R.ze[sel.z + 1]) - Y(R.ze[sel.z])));
       else if (sel.t != null) c.strokeRect(X(R.te[sel.t]), y0, Math.max(2, X(R.te[sel.t + 1]) - X(R.te[sel.t])), ph);
